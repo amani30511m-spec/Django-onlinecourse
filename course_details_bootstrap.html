@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ course.name }}</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+</head>
+<body>
+    <div class="container mt-4">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h1 class="h3 mb-0">{{ course.name }}</h1>
+            </div>
+            <div class="card-body">
+                {% if course.description %}
+                    <p class="card-text">{{ course.description }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <h2 class="h4 mb-3">Lessons</h2>
+        {% if course.lesson_set.all %}
+            <div class="list-group">
+                {% for lesson in course.lesson_set.all %}
+                    <div class="list-group-item list-group-item-action mb-2 border rounded">
+                        <h5 class="mb-1">{{ lesson.title }}</h5>
+                        {% if lesson.content %}
+                            <p class="mb-1 text-muted">{{ lesson.content }}</p>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="alert alert-info" role="alert">
+                No lessons available for this course yet.
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>
