@@ -1,13 +1,12 @@
 import sys
 from django.utils.timezone import now
+from django.conf import settings
+
 try:
     from django.db import models
 except Exception:
     print("There was an error loading django modules. Do you have django installed?")
     sys.exit()
-
-from django.conf import settings
-import uuid
 
 
 class Instructor(models.Model):
@@ -16,7 +15,7 @@ class Instructor(models.Model):
         on_delete=models.CASCADE,
     )
     full_time = models.BooleanField(default=True)
-    total_learners = models.IntegerField()
+    total_learners = models.IntegerField(default=0)
 
     def __str__(self):
         return self.user.username
@@ -43,7 +42,7 @@ class Learner(models.Model):
         choices=OCCUPATION_CHOICES,
         default=STUDENT
     )
-    social_link = models.URLField(max_length=200)
+    social_link = models.URLField(max_length=200, blank=True)
 
     def __str__(self):
         return self.user.username + "," + self.occupation
@@ -51,24 +50,26 @@ class Learner(models.Model):
 
 class Course(models.Model):
     name = models.CharField(null=False, max_length=30, default='online course')
-    image = models.ImageField(upload_to='course_images/')
-    description = models.CharField(max_length=1000)
-    pub_date = models.DateField(null=True)
-    instructors = models.ManyToManyField(Instructor)
+    image = models.ImageField(upload_to='course_images/', blank=True, null=True)
+    description = models.CharField(max_length=1000, blank=True)
+    pub_date = models.DateField(null=True, blank=True)
+    instructors = models.ManyToManyField(Instructor, blank=True)
     users = models.ManyToManyField(settings.AUTH_USER_MODEL, through='Enrollment')
     total_enrollment = models.IntegerField(default=0)
     is_enrolled = False
 
     def __str__(self):
-        return "Name: " + self.name + "," + \
-               "Description: " + self.description
+        return "Name: " + self.name + ", " + "Description: " + self.description
 
 
 class Lesson(models.Model):
     title = models.CharField(max_length=200, default="title")
     order = models.IntegerField(default=0)
     course = models.ForeignKey(Course, on_delete=models.CASCADE)
-    content = models.TextField()
+    content = models.TextField(blank=True)
+
+    def __str__(self):
+        return self.title
 
 
 class Enrollment(models.Model):
@@ -86,14 +87,17 @@ class Enrollment(models.Model):
     mode = models.CharField(max_length=5, choices=COURSE_MODES, default=AUDIT)
     rating = models.FloatField(default=5.0)
 
+    def __str__(self):
+        return f"{self.user} - {self.course}"
+
 
 class Question(models.Model):
     course = models.ForeignKey(Course, on_delete=models.CASCADE)
-    content = models.CharField(max_length=200)
+    question_text = models.CharField(max_length=200)
     grade = models.IntegerField(default=50)
 
     def __str__(self):
-        return "Question: " + self.content
+        return "Question: " + self.question_text
 
     def is_get_score(self, selected_ids):
         all_answers = self.choice_set.filter(is_correct=True).count()
@@ -106,10 +110,16 @@ class Question(models.Model):
 
 class Choice(models.Model):
     question = models.ForeignKey(Question, on_delete=models.CASCADE)
-    content = models.CharField(max_length=200)
+    choice_text = models.CharField(max_length=200)
     is_correct = models.BooleanField(default=False)
+
+    def __str__(self):
+        return self.choice_text
 
 
 class Submission(models.Model):
     enrollment = models.ForeignKey(Enrollment, on_delete=models.CASCADE)
     choices = models.ManyToManyField(Choice)
+
+    def __str__(self):
+        return f"Submission {self.id}"
